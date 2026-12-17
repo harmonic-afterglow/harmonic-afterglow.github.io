@@ -1,8 +1,11 @@
 /* Release info from GitHub, so the site follows each release without editing.
 
-   The release shown is the newest published one that has Afterglow's files, whether or not
-   GitHub marks it as a pre-release. Its version, date, notes link, sizes, checksums and
-   download links all come from that release's own files.
+   The release shown at the top is the newest published release with Afterglow's files that
+   GitHub doesn't mark as a pre-release; if every release is a pre-release, simply the newest.
+   Its version, date, notes link, sizes, checksums and download links all come from that
+   release's own files. A pre-release newer than it (the release workflow marks a tag with a
+   hyphen, such as v0.4.0-beta.1, as one) is offered in the "Try the next version" box, which
+   otherwise stays hidden.
 
    The version, date, sizes and links written in the HTML are the fallback: if GitHub can't
    be reached (offline, rate limit, a page opened from disk) the page still says something
@@ -40,18 +43,20 @@
   }
   function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
 
-  // the newest published release with at least one Afterglow build; drafts and releases whose
-  // files are still uploading are passed over
-  function newest(releases) {
+  // published releases with at least one Afterglow build, newest first; drafts and releases
+  // whose files are still uploading are passed over
+  function usable(releases) {
     return (Array.isArray(releases) ? releases : []).filter(function (r) {
       return !r.draft && r.published_at && (r.assets || []).some(function (a) {
         return /^afterglow-/.test(a.name);
       });
-    }).sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); })[0];
+    }).sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); });
   }
+  function mb(bytes) { return Math.round(bytes / 1e6) + ' MB'; }
 
   function show(releases) {
-    var rel = newest(releases);
+    var all = usable(releases);
+    var rel = all.filter(function (r) { return !r.prerelease; })[0] || all[0];
     if (!rel) return;
 
     each('[data-rel="version"]', function (el) { el.textContent = version(rel.tag_name); });
@@ -83,7 +88,50 @@
       el.parentNode.hidden = el.parentNode.previousElementSibling.hidden = !hex;
     });
     each('.os .sums', function (d) { d.hidden = !d.querySelector('dd:not([hidden])'); });
+
+    // a pre-release newer than the release above gets its own box
+    var box = document.querySelector('.prerelease');
+    var pre = all.filter(function (r) {
+      return r.prerelease && new Date(r.published_at) > new Date(rel.published_at);
+    })[0];
+    if (!box || !pre) return;
+    box.querySelector('[data-pre="version"]').textContent = 'Version ' + version(pre.tag_name);
+    box.querySelector('[data-pre="date"]').textContent = day(pre.published_at);
+    box.querySelector('[data-pre="notes"]').href = pre.html_url;
+    var any = false;
+    each('.prerelease [data-pre-asset]', function (a) {
+      var file = asset(pre, a.getAttribute('data-pre-asset'));
+      if (file) { a.href = file.browser_download_url; a.title = mb(file.size); any = true; }
+      else a.hidden = true;                    // not every test build has every platform
+    });
+    each('.prerelease [data-pre-sha]', function (el) {
+      var hex = sha(asset(pre, el.getAttribute('data-pre-sha')));
+      el.textContent = hex || '';
+      el.parentNode.hidden = el.parentNode.previousElementSibling.hidden = !hex;
+    });
+    // a platform with no file in this build disappears whole; one with nothing else to offer needs no arrow
+    each('.prerelease .split', function (g) {
+      var items = g.querySelectorAll('.split-menu [data-pre-asset]:not([hidden])').length;
+      g.hidden = !g.querySelector('[data-pre-asset]:not([hidden])');
+      g.querySelector('.split-more').hidden = items < 1;
+    });
+    if (any) box.hidden = false;
   }
+
+  // a split button's arrow opens and closes its menu; a click elsewhere or Escape closes it
+  document.addEventListener('click', function (e) {
+    var more = e.target.closest && e.target.closest('.split-more');
+    each('.split.open', function (g) {
+      if (!more || g !== more.parentNode) { g.classList.remove('open'); g.querySelector('.split-more').setAttribute('aria-expanded', 'false'); }
+    });
+    if (more) {
+      var open = more.parentNode.classList.toggle('open');
+      more.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') each('.split.open', function (g) { g.classList.remove('open'); });
+  });
 
   load().then(show).catch(function () { /* keep the written-in values */ });
 }());
