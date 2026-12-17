@@ -1,11 +1,12 @@
 /* Release info from GitHub, so the site follows each release without editing.
 
-   The version, date and sizes written in the HTML are the fallback: if GitHub can't be
-   reached (offline, rate limit, a page opened from disk) the page still says something true
-   as of the last edit, and the download buttons work regardless, because they use GitHub's
-   releases/latest/download/... links.
+   The release shown is the newest published one that has Afterglow's files, whether or not
+   GitHub marks it as a pre-release. Its version, date, notes link, sizes, checksums and
+   download links all come from that release's own files.
 
-   A pre-release is offered only when it is newer than the newest stable release. */
+   The version, date, sizes and links written in the HTML are the fallback: if GitHub can't
+   be reached (offline, rate limit, a page opened from disk) the page still says something
+   true as of the last edit, and the download links go to the release GitHub marks as latest. */
 (function () {
   'use strict';
 
@@ -30,7 +31,6 @@
   function day(iso) {
     return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
-  function mb(bytes) { return Math.round(bytes / 1e6) + ' MB'; }
   function asset(release, name) {
     return (release.assets || []).filter(function (a) { return a.name === name; })[0];
   }
@@ -40,75 +40,50 @@
   }
   function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
 
-  function show(releases) {
-    var usable = releases.filter(function (r) { return !r.draft; });
-    var stable = usable.filter(function (r) { return !r.prerelease; })[0];
-    var pre = usable.filter(function (r) { return r.prerelease; })[0];
-    if (!stable) return;
+  // the newest published release with at least one Afterglow build; drafts and releases whose
+  // files are still uploading are passed over
+  function newest(releases) {
+    return (Array.isArray(releases) ? releases : []).filter(function (r) {
+      return !r.draft && r.published_at && (r.assets || []).some(function (a) {
+        return /^afterglow-/.test(a.name);
+      });
+    }).sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); })[0];
+  }
 
-    each('[data-rel="version"]', function (el) { el.textContent = version(stable.tag_name); });
-    each('[data-rel="date"]', function (el) { el.textContent = day(stable.published_at); });
-    each('[data-rel="notes"]', function (el) { el.href = stable.html_url; });
+  function show(releases) {
+    var rel = newest(releases);
+    if (!rel) return;
+
+    each('[data-rel="version"]', function (el) { el.textContent = version(rel.tag_name); });
+    each('[data-rel="date"]', function (el) { el.textContent = day(rel.published_at); });
+    each('[data-rel="notes"]', function (el) { el.href = rel.html_url; });
     // the hand-written highlights describe one release; past it, point at the notes instead
     each('[data-rel-notes]', function (el) {
-      if (el.getAttribute('data-rel-notes') !== stable.tag_name) el.hidden = true;
+      if (el.getAttribute('data-rel-notes') !== rel.tag_name) el.hidden = true;
+    });
+    // each link goes to this release's own file; a file it doesn't have, it doesn't offer
+    each('[data-asset]', function (a) {
+      var file = asset(rel, a.getAttribute('data-asset'));
+      if (file) a.href = file.browser_download_url;
+      else (a.parentNode.tagName === 'LI' ? a.parentNode : a).hidden = true;
     });
     each('[data-size]', function (el) {
       var sizes = el.getAttribute('data-size').split(' ').map(function (n) {
-        var a = asset(stable, n); return a ? Math.round(a.size / 1e6) : null;
+        var a = asset(rel, n); return a ? Math.round(a.size / 1e6) : null;
       }).filter(function (n) { return n !== null; });
       if (!sizes.length) return;
       var lo = Math.min.apply(null, sizes), hi = Math.max.apply(null, sizes);
-      el.textContent = lo === hi ? lo + ' MB' : lo + '–' + hi + ' MB';
+      el.textContent = lo === hi ? lo + ' MB' : lo + '-' + hi + ' MB';
     });
 
     each('[data-sha]', function (el) {
-      var hex = sha(asset(stable, el.getAttribute('data-sha')));
+      var hex = sha(asset(rel, el.getAttribute('data-sha')));
       if (hex) el.textContent = hex;
       // shown only with the version it belongs to
       el.parentNode.hidden = el.parentNode.previousElementSibling.hidden = !hex;
     });
     each('.os .sums', function (d) { d.hidden = !d.querySelector('dd:not([hidden])'); });
-
-    var box = document.querySelector('.prerelease');
-    if (!box || !pre || new Date(pre.published_at) <= new Date(stable.published_at)) return;
-    box.querySelector('[data-pre="version"]').textContent = 'Version ' + version(pre.tag_name);
-    box.querySelector('[data-pre="date"]').textContent = day(pre.published_at);
-    box.querySelector('[data-pre="notes"]').href = pre.html_url;
-    var any = false;
-    each('.prerelease [data-pre-asset]', function (a) {
-      var file = asset(pre, a.getAttribute('data-pre-asset'));
-      if (file) { a.href = file.browser_download_url; a.title = mb(file.size); any = true; }
-      else a.hidden = true;                    // not every test build has every platform
-    });
-    each('.prerelease [data-pre-sha]', function (el) {
-      var hex = sha(asset(pre, el.getAttribute('data-pre-sha')));
-      el.textContent = hex || '';
-      el.parentNode.hidden = el.parentNode.previousElementSibling.hidden = !hex;
-    });
-    // a platform with no file in this build disappears whole; one with nothing else to offer needs no arrow
-    each('.prerelease .split', function (g) {
-      var items = g.querySelectorAll('.split-menu [data-pre-asset]:not([hidden])').length;
-      g.hidden = !g.querySelector('[data-pre-asset]:not([hidden])');
-      g.querySelector('.split-more').hidden = items < 1;
-    });
-    if (any) box.hidden = false;
   }
-
-  // a split button's arrow opens and closes its menu; a click elsewhere or Escape closes it
-  document.addEventListener('click', function (e) {
-    var more = e.target.closest && e.target.closest('.split-more');
-    each('.split.open', function (g) {
-      if (!more || g !== more.parentNode) { g.classList.remove('open'); g.querySelector('.split-more').setAttribute('aria-expanded', 'false'); }
-    });
-    if (more) {
-      var open = more.parentNode.classList.toggle('open');
-      more.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') each('.split.open', function (g) { g.classList.remove('open'); });
-  });
 
   load().then(show).catch(function () { /* keep the written-in values */ });
 }());
