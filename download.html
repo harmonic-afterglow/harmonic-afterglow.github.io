@@ -91,7 +91,7 @@
                 <div class="actions">
                   <a class="btn" data-asset="afterglow-windows-x86_64.exe" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-windows-x86_64.exe">
                     <img class="icon" src="img/icons/download.svg" alt="">Download</a>
-                  <a class="btn btn-plain" data-asset="afterglow-windows7-x86.exe" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-windows7-x86.exe"><span>Windows 7, 8 or 32-bit<small>Windows 7 needs Service Pack 1</small></span></a>
+                  <a class="btn btn-plain" data-asset="afterglow-windows7-x86.exe" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-windows7-x86.exe"><span>Windows 7, 8 or 32-bit<small>Windows 7 needs update KB2533623 or KB3063858</small></span></a>
                 </div>
                 <details class="sums">
                   <summary>SHA-256 checksums</summary>
@@ -110,12 +110,15 @@
             <div class="box-body os">
               <img class="platform" src="img/platforms/apple.svg" alt="Apple logo">
               <div>
-                <p class="meta"><span data-size="afterglow-macos-arm64.dmg afterglow-macos-x86_64.dmg afterglow-macos-x86_64-legacy.dmg">50-53 MB</span> - macOS 13 Ventura or later, or 10.13 to 12 on a Mac with Intel chip</p>
+                <p class="meta"><span data-size="afterglow-macos-arm64.dmg afterglow-macos-x86_64.dmg afterglow-macos-x86_64-legacy.dmg">50-53 MB</span> - macOS 11 or later, or 10.13 to 10.15 on a Mac with Intel chip</p>
+                <!-- From the next release (after 0.3.0-beta.8) the Qt 6 Mac builds need macOS 13: switch the
+                     line above to "macOS 13 Ventura or later, or 10.13 to 12 on a Mac with Intel chip" and the
+                     captions below to "macOS 13 and later" and "macOS 10.13 to 12". -->
                 <div class="actions">
                   <a class="btn" data-asset="afterglow-macos-arm64.dmg" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-macos-arm64.dmg">
                     <img class="icon" src="img/icons/download.svg" alt=""><span>Mac with Apple chip<small>M1 and newer</small></span></a>
-                  <a class="btn btn-plain" data-asset="afterglow-macos-x86_64.dmg" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-macos-x86_64.dmg"><span>Mac with Intel chip<small>macOS 13 and later</small></span></a>
-                  <a class="btn btn-plain" data-asset="afterglow-macos-x86_64-legacy.dmg" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-macos-x86_64-legacy.dmg"><span>Mac with Intel chip<small>macOS 10.13 to 12</small></span></a>
+                  <a class="btn btn-plain" data-asset="afterglow-macos-x86_64.dmg" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-macos-x86_64.dmg"><span>Mac with Intel chip<small>macOS 11 and later</small></span></a>
+                  <a class="btn btn-plain" data-asset="afterglow-macos-x86_64-legacy.dmg" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-macos-x86_64-legacy.dmg"><span>Mac with Intel chip<small>macOS 10.13 to 10.15</small></span></a>
                 </div>
                 <details class="sums">
                   <summary>SHA-256 checksums</summary>
@@ -138,7 +141,7 @@
             <div class="box-body os">
               <img class="platform" src="img/platforms/tux.svg" alt="Linux logo">
               <div>
-                <p class="meta"><span data-size="afterglow-linux-x86_64.AppImage afterglow-linux-aarch64.AppImage">68-72 MB</span> - 64-bit PC or ARM, glibc 2.31 or later: Ubuntu 20.04, Debian 11, Fedora 32 or newer</p>
+                <p class="meta"><span data-size="afterglow-linux-x86_64.AppImage afterglow-linux-aarch64.AppImage">68-72 MB</span> - 64-bit PC or ARM: Ubuntu 20.04, Debian 11, Fedora 32 or newer</p>
                 <div class="actions">
                   <a class="btn" data-asset="afterglow-linux-x86_64.AppImage" href="https://github.com/harmonic-afterglow/afterglow/releases/latest/download/afterglow-linux-x86_64.AppImage">
                     <img class="icon" src="img/icons/download.svg" alt="">Download</a>
